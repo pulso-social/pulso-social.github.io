@@ -1,0 +1,36 @@
+name: Guardar fotografías editoriales
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/fotos-impacto.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  guardar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar fotografías de Wikimedia Commons
+        run: |
+          set -eu
+          mkdir -p imagenes
+          curl --fail --location --retry 3 --user-agent 'PulsoSocialEditorial/1.0 (https://pulso-social.github.io/)' 'https://upload.wikimedia.org/wikipedia/commons/9/91/Trapo_para_limpieza_dom%C3%A9stica.jpg' -o 'imagenes/cuidados-limpieza.jpg'
+          file --mime-type 'imagenes/cuidados-limpieza.jpg' | grep 'image/jpeg'
+          curl --fail --location --retry 3 --user-agent 'PulsoSocialEditorial/1.0 (https://pulso-social.github.io/)' 'https://upload.wikimedia.org/wikipedia/commons/e/e2/Man_washing_dishes.jpg' -o 'imagenes/cuidados-platos.jpg'
+          file --mime-type 'imagenes/cuidados-platos.jpg' | grep 'image/jpeg'
+          curl --fail --location --retry 3 --user-agent 'PulsoSocialEditorial/1.0 (https://pulso-social.github.io/)' 'https://upload.wikimedia.org/wikipedia/commons/1/12/Voluntariado_para_entregar_alimentos_a_personas_inmigrantes.jpg' -o 'imagenes/voluntariado-alimentos.jpg'
+          file --mime-type 'imagenes/voluntariado-alimentos.jpg' | grep 'image/jpeg'
+          curl --fail --location --retry 3 --user-agent 'PulsoSocialEditorial/1.0 (https://pulso-social.github.io/)' 'https://upload.wikimedia.org/wikipedia/commons/7/7a/Children_reading_-NF_20191205_fRF03.jpg' -o 'imagenes/lectura-familiar.jpg'
+          file --mime-type 'imagenes/lectura-familiar.jpg' | grep 'image/jpeg'
+          curl --fail --location --retry 3 --user-agent 'PulsoSocialEditorial/1.0 (https://pulso-social.github.io/)' 'https://upload.wikimedia.org/wikipedia/commons/a/a3/Huerto_urbano_y_carpa_de_actividades.jpg' -o 'imagenes/huerto-universum.jpg'
+          file --mime-type 'imagenes/huerto-universum.jpg' | grep 'image/jpeg'
+      - name: Guardar archivos de imagen
+        run: |
+          git config user.name 'Pulso Social Editorial'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add imagenes/*.jpg
+          if ! git diff --cached --quiet; then
+            git commit -m 'Guardar fotografías abiertas de Impacto social'
+            git push origin HEAD:main
+          fi
