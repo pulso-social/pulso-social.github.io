@@ -1,0 +1,92 @@
+name: Lote editorial Sociedad 2026-12-12
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/sociedad-lote-verificado.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar notas con fotografías y créditos comprobados
+        run: |
+          python - <<'PY'
+          import pathlib, json, urllib.request, urllib.parse, hashlib, html, re, datetime, zoneinfo, time
+          from html import unescape
+          root=pathlib.Path('.')
+          items=json.loads("[{\"slug\":\"pobreza-multidimensional-2024\",\"file\":\"México no es sin sus mercados.jpg\",\"alt\":\"Mercado en el Estado de México\"},{\"slug\":\"brecha-internet-rural-urbana-2025\",\"file\":\"Oaxaca, varios 01.jpg\",\"alt\":\"Paisaje rural de Oaxaca\"},{\"slug\":\"endireh-resultados-2022\",\"file\":\"Mujeres marchando, Día Internacional de la Mujer, 2022.jpg\",\"alt\":\"Marcha del 8 de marzo de 2022 en Ciudad de México\",\"title\":\"La encuesta de 2022 dimensionó la violencia contra las mujeres\",\"lead\":\"El 30 de agosto de 2022 el INEGI presentó la ENDIREH 2021: 70.1% de las mujeres de 15 años o más había vivido alguna forma de violencia a lo largo de su vida.\",\"body\":[\"La encuesta recogió información sobre experiencias de violencia en distintos espacios, incluido el familiar y el de pareja. No se limita a casos denunciados ante las autoridades, lo que permite identificar experiencias que podrían quedar fuera de los registros administrativos.\",\"Los resultados ofrecen un punto de referencia para evaluar políticas de prevención y atención. La cifra corresponde a prevalencia acumulada a lo largo de la vida, no a la proporción de mujeres agredidas en un solo año.\"],\"source\":\"https://www.inegi.org.mx/app/saladeprensa/noticia.html?id=7574\"},{\"slug\":\"victimizacion-hogares-2023\",\"file\":\"Cruce de peatones (Paseo de la Reforma, CDMX).jpg\",\"alt\":\"Cruce peatonal en Paseo de la Reforma, Ciudad de México\",\"title\":\"La victimización alcanzó a más de una cuarta parte de los hogares en 2023\",\"lead\":\"El INEGI difundió el 19 de septiembre de 2024 los resultados de la ENVIPE: en 27.5% de los hogares mexicanos al menos una persona fue víctima de un delito durante 2023.\",\"body\":[\"La encuesta se levantó entre marzo y abril de 2024. Su unidad de análisis permite estimar cuántas familias resultaron afectadas, además de estudiar las experiencias individuales y la relación con las instituciones de seguridad.\",\"Esta medición no equivale a un conteo de denuncias ni permite identificar a las personas afectadas. Complementa los registros administrativos con información obtenida directamente de los hogares.\"],\"source\":\"https://www.inegi.org.mx/app/saladeprensa/noticia.html?id=9310\"},{\"slug\":\"divorcios-mexico-2024\",\"file\":\"Juzgados Familiares.jpg\",\"alt\":\"Vista desde los juzgados familiares de Ciudad de México\",\"title\":\"México contabilizó 161 mil 932 divorcios en 2024\",\"lead\":\"El 29 de septiembre de 2025 el INEGI presentó la estadística de divorcios de 2024, que reportó 161 mil 932 disoluciones y una relación de 33.3 divorcios por cada 100 matrimonios registrados.\",\"body\":[\"La información procede de juzgados y oficinas del Registro Civil. La estadística documenta actos legales y permite observar cambios en las estructuras familiares a partir de los registros de cada año.\",\"La relación entre divorcios y matrimonios de un mismo año no mide la probabilidad de que una pareja recién casada se divorcie: ambos grupos pueden corresponder a generaciones matrimoniales distintas.\"],\"source\":\"https://inegi.org.mx/app/salaDeprensa/noticia.html?id=10239\"},{\"slug\":\"lectura-mexico-2025\",\"file\":\"Biblioteca de México.jpg\",\"alt\":\"Biblioteca de México, recinto público de lectura\",\"title\":\"Ocho de cada diez personas alfabetas reportaron leer en 2025\",\"lead\":\"El 18 de noviembre de 2025, el INEGI difundió el Módulo sobre Lectura: ocho de cada diez personas alfabetas de 12 años y más leyeron al menos uno de los materiales considerados.\",\"body\":[\"La medición incluye libros, periódicos, revistas, historietas y contenidos de sitios web, foros o blogs. Esta diversidad permite estudiar prácticas lectoras que no se limitan a los formatos impresos.\",\"El indicador describe a la población que sabe leer y escribir dentro del grupo de edad estudiado. No mide por sí solo la comprensión de los textos ni la frecuencia de lectura.\"],\"source\":\"https://en.www.inegi.org.mx/app/saladeprensa/noticia/10342\"},{\"slug\":\"nacimientos-registrados-2025\",\"file\":\"Fachada de las oficinas del Registro Civil de la Ciudad de México 2.jpg\",\"alt\":\"Oficinas del Registro Civil de Ciudad de México\",\"title\":\"El Registro Civil contabilizó 1.68 millones de nacimientos en 2025\",\"lead\":\"El INEGI informó el 25 de septiembre de 2026 que durante 2025 se registraron 1 millón 678 mil 532 nacimientos en México.\",\"body\":[\"La cifra procede de la información de las oficialías del Registro Civil. Entre las personas registradas, 78.5% obtuvo el acta antes de cumplir un año de edad.\",\"La oportunidad del registro importa para el reconocimiento legal de la identidad. Conviene distinguir el año del trámite del año en que ocurrió el nacimiento, ya que una inscripción puede realizarse después.\"],\"source\":\"https://inegi.org.mx/app/saladeprensa/noticia/11240\"}]")
+          ua={'User-Agent':'PulsoSocialEditorial/1.1 (https://pulso-social.github.io/)'}
+          def get(url):
+              for i in range(3):
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(url,headers=ua),timeout=35) as r:
+                          return r.read()
+                  except Exception:
+                      if i==2: raise
+                      time.sleep(3*(i+1))
+          def plain(s): return unescape(re.sub(r'<[^>]*>','',s)).strip()
+          e=html.escape
+          date=datetime.datetime.now(zoneinfo.ZoneInfo('America/Mexico_City')).date()
+          months='enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split()
+          datehtml=f'<time datetime="{date.isoformat()}">{date.day} de {months[date.month-1]} de {date.year}</time>'
+          images=root/'imagenes'
+          seen={hashlib.sha256(p.read_bytes()).hexdigest() for p in images.glob('*') if p.is_file()}
+          for p in root.glob('*.png'): seen.add(hashlib.sha256(p.read_bytes()).hexdigest())
+          section=root/'sociedad.html'
+          s=section.read_text()
+          template=(root/'notas'/'pobreza-multidimensional-2024.html').read_text()
+          for item in items:
+              slug=item['slug']; path=root/'notas'/(slug+'.html'); img=images/(slug+'.jpg')
+              if img.exists() or (path.exists() and 'title' in item): continue
+              try:
+                  url='https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode({'action':'query','titles':'File:'+item['file'],'prop':'imageinfo','iiprop':'url|mime|extmetadata','format':'json','formatversion':'2'})
+                  page=json.loads(get(url))['query']['pages'][0]
+                  ii=page['imageinfo'][0]; md=ii['extmetadata']
+                  lic=md['LicenseShortName']['value']; licenseurl=md.get('LicenseUrl',{}).get('value','')
+                  if not re.fullmatch(r'CC BY(?:-SA)? [1-4]\.[05]',lic) or not licenseurl.startswith(('https://creativecommons.org/licenses/','http://creativecommons.org/licenses/')): raise ValueError('unsupported license '+lic)
+                  artist=plain(md['Artist']['value'])
+                  if not artist: raise ValueError('no author')
+                  if ii['mime']!='image/jpeg': raise ValueError('not JPEG')
+                  data=get(ii['url'])
+                  if not data.startswith(b'\xff\xd8\xff'): raise ValueError('invalid JPEG')
+                  digest=hashlib.sha256(data).hexdigest()
+                  if digest in seen: raise ValueError('duplicate')
+                  if 'title' in item: get(item['source'])
+                  fig=f'<figure style="margin:12px 0"><img src="/imagenes/{slug}.jpg" alt="{e(item["alt"],quote=True)}" loading="lazy" style="width:100%;height:auto;display:block"><figcaption style="font:12px system-ui;color:#555">Imagen de referencia: {e(item["alt"])}. <a href="{e(ii["descriptionurl"],quote=True)}">{e(artist)} / Wikimedia Commons</a> · <a href="{e(licenseurl,quote=True)}">{e(lic)}</a>. Sin modificaciones.</figcaption></figure>'
+                  if 'title' in item:
+                      title=e(item['title']); lead=e(item['lead'])
+                      article=f'<article><p>Archivo y contexto · Sociedad</p><h1>{title}</h1>{datehtml}{fig}<p>{lead}</p>'+''.join(f'<p>{e(x)}</p>' for x in item['body'])+f'<p>Fuente: <a href="{e(item["source"],quote=True)}">INEGI, comunicado original</a>.</p></article>'
+                      output=re.sub(r'<article>.*?</article>',lambda m:article,template,flags=re.S)
+                      output=re.sub(r'<title>.*?</title>',lambda m:f'<title>{title} | Pulso Social</title>',output)
+                      output=output.replace('pobreza-multidimensional-2024.html',slug+'.html',1)
+                      output=output.replace('Sociedad, empleo e impacto social en México.',e(item['lead'],quote=True),1)
+                      card=f'<section>{fig}<h2><a href="/notas/{slug}.html">{title}</a></h2><p>{lead}</p>{datehtml}</section>'
+                      s=s.replace('</main>',f'<div class="grid">{card}</div></main>',1)
+                  else:
+                      output=path.read_text()
+                      marker=f'<section><h2><a href="/notas/{slug}.html">'
+                      if marker not in s or '</time>' not in output: raise ValueError('unexpected template')
+                      output=output.replace('</time>','</time>'+fig,1)
+                      s=s.replace(marker,'<section>'+fig+marker[len('<section>'):],1)
+                  img.write_bytes(data); path.write_text(output); section.write_text(s); seen.add(digest)
+                  print('READY',slug,lic,artist,flush=True)
+              except Exception as ex: print('SKIPPED',slug,str(ex),flush=True)
+          # Sitemap: preserve existing entries, add published notes.
+          site=root/'sitemap.xml'; xml=site.read_text()
+          for item in items:
+              slug=item['slug']; loc=f'https://pulso-social.github.io/notas/{slug}.html'
+              if (root/'notas'/(slug+'.html')).exists() and (images/(slug+'.jpg')).exists() and loc not in xml:
+                  xml=xml.replace('</urlset>',f'<url><loc>{loc}</loc></url>\n</urlset>')
+          site.write_text(xml)
+          
+          PY
+      - name: Guardar lote completo
+        run: |
+          git config user.name 'Pulso Social Editorial'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add imagenes notas sociedad.html sitemap.xml
+          git diff --cached --quiet || (git commit -m 'Publicar lote Sociedad con fuentes y fotos acreditadas' && git pull --rebase origin main && git push origin HEAD:main)
