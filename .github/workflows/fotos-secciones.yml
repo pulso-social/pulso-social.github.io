@@ -1,0 +1,52 @@
+name: Completar fotos de Sociedad y Empleo
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/fotos-secciones.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  guardar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar y vincular imágenes
+        run: |
+          python - <<'PY'
+          import urllib.request, urllib.parse, hashlib, pathlib, re, html
+          items = [["internet-hogares-2024","Internet_cafe_1.JPG","Wikimedia Foundation","by-sa/4.0","Cibercafé de Ciudad de México, 2016"],["internet-hogares-2025","Internet_Cafe,_Apizaco,_Mexico.JPG","ARipstra (WMF)","by-sa/4.0","Cibercafé en Apizaco, 2016"],["poblacion-mexico-2023","Calle_Moneda,_Centro_Histórico_de_la_Ciudad_de_México.jpg","ProtoplasmaKid","by-sa/4.0","Peatones en calle Moneda, 2022"],["migracion-internacional-2018-2023","Mexico_train_surfing_migrants_1.jpg","Peter Haden","by/2.0","Imagen histórica de migración en México"],["vacaciones-reforma-2022","Mexico-beach.jpg","Andrew Hitchcock","by/2.0","Playa de México, imagen de referencia"],["ocupacion-cdmx-2025","Office_workers_COVID-19_Mexico_City.jpg","Cocu15","by-sa/4.0","Oficinistas en Ciudad de México, 2020"],["actividad-economica-puebla-2025","En_el_Parián.jpg","Carolina Lopez","by/2.0","Mercado El Parián, Puebla, 2007"],["economia-informal-2025","Comercio_Informal.jpg","Vivi Cervantes","by-sa/4.0","Comercio informal, 2015"]]
+          root=pathlib.Path('imagenes')
+          root.mkdir(exist_ok=True)
+          seen={hashlib.sha256(p.read_bytes()).hexdigest() for p in root.glob('*') if p.is_file()}
+          for slug,filename,author,license,alt in items:
+              key=hashlib.md5(filename.encode()).hexdigest()
+              url='https://upload.wikimedia.org/wikipedia/commons/'+key[0]+'/'+key[:2]+'/'+urllib.parse.quote(filename)
+              req=urllib.request.Request(url,headers={'User-Agent':'PulsoSocialEditorial/1.0 (https://pulso-social.github.io/)'})
+              with urllib.request.urlopen(req,timeout=90) as response:
+                  data=response.read()
+              assert data.startswith(b'\xff\xd8\xff'), filename
+              digest=hashlib.sha256(data).hexdigest()
+              assert digest not in seen, filename
+              seen.add(digest)
+              (root/(slug+'.jpg')).write_bytes(data)
+              source='https://commons.wikimedia.org/wiki/File:'+urllib.parse.quote(filename)
+              fig=f'<figure style="margin:12px 0"><img src="/imagenes/{slug}.jpg" alt="{html.escape(alt)}" loading="lazy" style="width:100%;height:auto;display:block"><figcaption style="font:12px system-ui;color:#555">Imagen de referencia: {html.escape(alt)}. <a href="{source}">{html.escape(author)} / Wikimedia Commons</a> · <a href="https://creativecommons.org/licenses/{license}/">CC {license.upper().replace("/", " ")}</a>.</figcaption></figure>'
+              p=pathlib.Path('notas')/(slug+'.html')
+              s=p.read_text()
+              assert '</time>' in s
+              p.write_text(s.replace('</time>','</time>'+fig,1))
+              for name in ['index.html','sociedad.html','empleo.html']:
+                  p=pathlib.Path(name)
+                  s=p.read_text()
+                  marker=f'<section><h2><a href="/notas/{slug}.html">'
+                  if marker in s:
+                      p.write_text(s.replace(marker,'<section>'+fig+marker[len('<section>'):]))
+          PY
+      - name: Guardar cambios
+        run: |
+          git config user.name 'Pulso Social Editorial'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add imagenes notas index.html sociedad.html empleo.html
+          git commit -m 'Completar fotografías locales de Sociedad y Empleo'
+          git push origin HEAD:main
